@@ -59,13 +59,39 @@ const contentModel = genAI_Content.getGenerativeModel({
     },
   ],
 });
-async function generateWithRetry(prompt, retries = 3, delay = 2000) {
+async function generateWithRetry(prompt, retries = 3, delay = 3000) {
   try {
     return await contentModel.generateContent(prompt);
   } catch (err) {
-    if (retries === 0) throw err;
+    const errorMessage = err?.message || "";
+
+    const isTemporaryError =
+      errorMessage.includes("503") ||
+      errorMessage.includes("429") ||
+      errorMessage.includes("500") ||
+      errorMessage.includes("502") ||
+      errorMessage.includes("504") ||
+      errorMessage.includes("high demand") ||
+      errorMessage.includes("temporarily unavailable");
+
+    // Don't retry permanent errors
+    if (!isTemporaryError || retries === 0) {
+      throw err;
+    }
+
+    console.log(
+      `Gemini temporarily unavailable. Retrying in ${
+        delay / 1000
+      } seconds...`
+    );
+
     await new Promise((res) => setTimeout(res, delay));
-    return generateWithRetry(prompt, retries - 1, delay * 1.5);
+
+    return generateWithRetry(
+      prompt,
+      retries - 1,
+      Math.min(delay * 2, 15000)
+    );
   }
 }
 
