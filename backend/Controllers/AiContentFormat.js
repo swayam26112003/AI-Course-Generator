@@ -63,7 +63,7 @@ async function generateCourseLayout(req, res) {
   }
 
   try {
-    const { message } = req.body; 
+    const { message } = req.body;
 
     if (!message) {
       return res.status(400).json({
@@ -71,22 +71,50 @@ async function generateCourseLayout(req, res) {
         message: "Please provide a valid 'message' in request body.",
       });
     }
-    
-    const result = await model.generateContent(message);
+
+    const maxRetries = 3;
+    let result;
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`Gemini request attempt ${attempt}/${maxRetries}`);
+
+        result = await model.generateContent(message);
+
+        break;
+
+      } catch (error) {
+        console.error(
+          `Gemini attempt ${attempt}/${maxRetries} failed:`,
+          error.message
+        );
+
+        if (attempt === maxRetries) {
+          throw error;
+        }
+
+        const delay = attempt * 3000;
+
+        console.log(`Retrying Gemini in ${delay / 1000} seconds...`);
+
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+
     const response = result.response;
-    
     const aiResponseText = response.text();
 
-    const parsed = JSON.parse(aiResponseText); 
+    const parsed = JSON.parse(aiResponseText);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: parsed,
     });
 
   } catch (error) {
     console.error("Error in generateCourseLayout:", error.message);
-    res.status(500).json({
+
+    return res.status(500).json({
       success: false,
       message: "Failed to generate course layout.",
       error: error.message,
