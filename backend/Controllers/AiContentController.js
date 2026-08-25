@@ -33,7 +33,7 @@ const CHAPTER_CONTENT_SCHEMA = {
 
 const genAI_Content = new GoogleGenerativeAI(apiKeyContent);
 const contentModel = genAI_Content.getGenerativeModel({
-  model: "gemini-flash-latest",
+  model: "gemini-3.7-flash",
 
   generationConfig: {
     responseMimeType: "application/json",
