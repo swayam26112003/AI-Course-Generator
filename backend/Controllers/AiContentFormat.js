@@ -40,7 +40,7 @@ const COURSE_LAYOUT_SCHEMA = {
 
 const genAI = new GoogleGenerativeAI(apiKey);
 const model = genAI.getGenerativeModel({
-  model: "gemini-3.6-flash",
+  model: "gemini-helium",
   
   generationConfig: {
     responseMimeType: "application/json",
